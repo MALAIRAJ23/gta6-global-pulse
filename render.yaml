@@ -1,0 +1,59 @@
+services:
+  - type: web
+    name: gta6-pulse-api
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: grep -vE '^(torch|transformers|sentencepiece)==' requirements.txt > requirements-api.txt && pip install -r requirements-api.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.10.14"
+      - key: DB_MODE
+        value: postgres
+      - key: RUN_WORKERS_IN_API
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: TWITCH_CLIENT_ID
+        sync: false
+      - key: TWITCH_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+
+  - type: worker
+    name: gta6-pulse-collectors
+    runtime: python
+    rootDir: backend
+    plan: standard
+    buildCommand: pip install -r requirements.txt
+    startCommand: python run_collectors.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.10.14"
+      - key: DB_MODE
+        value: postgres
+      - key: LOG_LEVEL
+        value: INFO
+      - key: TWITCH_INTERVAL_SECONDS
+        value: "60"
+      - key: STOCK_INTERVAL_SECONDS
+        value: "300"
+      - key: NEWS_WIKI_INTERVAL_SECONDS
+        value: "900"
+      - key: YOUTUBE_INTERVAL_SECONDS
+        value: "3600"
+      - key: DATABASE_URL
+        sync: false
+      - key: TWITCH_CLIENT_ID
+        sync: false
+      - key: TWITCH_CLIENT_SECRET
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false

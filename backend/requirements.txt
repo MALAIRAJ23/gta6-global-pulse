@@ -1,0 +1,50 @@
+# ==============================================================================
+# GTA 6 Pulse Backend Dependencies (pinned to verified backend/venv versions)
+# ==============================================================================
+#
+# Lightweight / API-only install (when RUN_WORKERS_IN_API=false and collectors
+# run in a separate service/process):
+#   Skip the "Heavy ML / NLP Dependencies" section below (`transformers`,
+#   `torch`, `sentencepiece`) — `backend/api/main.py` lazy-imports NLP/collector
+#   modules only when `RUN_WORKERS_IN_API=true`.
+#
+# Example API-only install on Linux/macOS:
+#   grep -vE '^(torch|transformers|sentencepiece)==' requirements.txt > requirements-api.txt
+#   pip install -r requirements-api.txt
+#
+# Example API-only install on PowerShell:
+#   Get-Content requirements.txt | Where-Object { $_ -notmatch '^(torch|transformers|sentencepiece)==' } | Set-Content requirements-api.txt
+#   pip install -r requirements-api.txt
+# ==============================================================================
+
+# --- Core API & Configuration ---
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+python-dotenv==1.2.4
+
+# --- Database Drivers ---
+duckdb==1.5.6
+psycopg[binary]==3.3.9
+
+# --- Collectors & Scheduling ---
+httpx==0.28.1
+websockets==16.1.1
+feedparser==6.0.14
+yfinance==1.8.0
+apscheduler==3.11.3
+
+# --- Analytics & Time-Series ---
+pandas==2.3.3
+numpy==2.2.6
+polars==2.0.0
+scipy==1.15.3
+statsmodels==0.15.0
+
+# --- Heavy ML / NLP Dependencies (required for collectors / RUN_WORKERS_IN_API=true) ---
+# Omit these three packages for lightweight API-only deployments.
+transformers==5.20.2
+torch==2.14.1
+sentencepiece==0.2.3
+
+# --- Dev / Testing (install separately for running backend/tests) ---
+# pytest>=8.3.0

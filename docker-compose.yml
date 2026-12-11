@@ -1,0 +1,53 @@
+services:
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        # API service delegates collection & NLP to the collectors service
+        INSTALL_ML: "false"
+    container_name: gta6-pulse-api
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      # Disable in-API background workers so DuckDB/collectors do not contend
+      # with the standalone collectors service.
+      # NOTE: DuckDB enforces a single-writer process lock across OS processes.
+      # For two-container deployments (api + collectors), set DB_MODE=postgres
+      # in backend/.env. For local single-process DuckDB, run api alone with
+      # RUN_WORKERS_IN_API=true.
+      RUN_WORKERS_IN_API: "false"
+      DUCKDB_PATH: /app/data/gta6_pulse.duckdb
+      ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+
+  collectors:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        INSTALL_ML: "true"
+    container_name: gta6-pulse-collectors
+    command: ["python", "run_collectors.py"]
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DUCKDB_PATH: /app/data/gta6_pulse.duckdb
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
